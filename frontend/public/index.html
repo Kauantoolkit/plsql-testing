@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Biblioteca</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    body {
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+    
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    header h1 {
+      font-size: 2rem;
+      margin-bottom: 5px;
+    }
+    
+    header p {
+      opacity: 0.9;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    /* Dashboard Cards */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+    }
+    
+    .card h3 {
+      color: #666;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    
+    .card .number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #667eea;
+    }
+    
+    /* Navigation */
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .nav-tab {
+      padding: 12px 24px;
+      background: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .nav-tab:hover {
+      background: #667eea;
+      color: white;
+    }
+    
+    .nav-tab.active {
+      background: #667eea;
+      color: white;
+    }
+    
+    /* Content Sections */
+    .section {
+      display: none;
+    }
+    
+    .section.active {
+      display: block;
+    }
+    
+    /* Tables */
+    .table-container {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    
+    th {
+      background: #667eea;
+      color: white;
+      font-weight: 600;
+    }
+    
+    tr:hover {
+      background: #f9f9f9;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+    
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+    
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+    
+    .btn:hover {
+      opacity: 0.9;
+      transform: scale(1.05);
+    }
+    
+    /* Forms */
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+      color: #333;
+    }
+    
+    .form-group select,
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 1rem;
+    }
+    
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .modal.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .modal-header h2 {
+      color: #333;
+    }
+    
+    .close {
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #666;
+    }
+    
+    /* Status badges */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    
+    .badge-ativo {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .badge-devolvido {
+      background: #cce5ff;
+      color: #004085;
+    }
+    
+    .badge-atrasado {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    /* Messages */
+    .message {
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+    
+    .message-success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .message-error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+    
+    .loading::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    
+    @keyframes dots {
+      0%, 20% { content: '.'; }
+      40% { content: '..'; }
+      60%, 100% { content: '...'; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Sistema de Biblioteca</h1>
+    <p>Gerencie autores, livros, usuários e empréstimos</p>
+  </header>
+  
+  <div class="container">
+    <!-- Dashboard -->
+    <div class="dashboard">
+      <div class="card">
+        <h3>Total de Livros</h3>
+        <div class="number" id="total-livros">-</div>
+      </div>
+      <div class="card">
+        <h3>Total de Autores</h3>
+        <div class="number" id="total-autores">-</div>
+      </div>
+      <div class="card">
+        <h3>Total de Usuários</h3>
+        <div class="number" id="total-usuarios">-</div>
+      </div>
+      <div class="card">
+        <h3>Empréstimos Ativos</h3>
+        <div class="number" id="emprestimos-ativos">-</div>
+      </div>
+    </div>
+    
+    <!-- Navigation -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-section="autores">Autores</button>
+      <button class="nav-tab" data-section="livros">Livros</button>
+      <button class="nav-tab" data-section="usuarios">Usuários</button>
+      <button class="nav-tab" data-section="emprestimos">Empréstimos</button>
+      <button class="nav-tab" data-section="novo-emprestimo">➕ Novo Empréstimo</button>
+    </div>
+    
+    <!-- Section: Autores -->
+    <div class="section active" id="autores">
+      <div class="table-container">
+        <h2>Lista de Autores</h2>
+        <div id="autores-list"></div>
+      </div>
+    </div>
+    
+    <!-- Section: Livros -->
+    <div class="section" id="livros">
+      <div class="table-container">
+        <h2>Lista de Livros</h2>
+        <div id="livros-list"></div>
+      </div>
+    </div>
+    
+    <!-- Section: Usuários -->
+    <div class="section" id="usuarios">
+      <div class="table-container">
+        <h2>Lista de Usuários</h2>
+        <div id="usuarios-list"></div>
+      </div>
+    </div>
+    
+    <!-- Section: Empréstimos -->
+    <div class="section" id="emprestimos">
+      <div class="table-container">
+        <h2>Empréstimos</h2>
+        <div class="nav-tabs" style="margin-bottom: 15px;">
+          <button class="nav-tab active" data-emprestimo="ativos">Ativos</button>
+          <button class="nav-tab" data-emprestimo="todos">Todos</button>
+        </div>
+        <div id="emprestimos-list"></div>
+      </div>
+    </div>
+    
+    <!-- Section: Novo Empréstimo -->
+    <div class="section" id="novo-emprestimo">
+      <div class="table-container">
+        <h2>Realizar Novo Empréstimo</h2>
+        <form id="form-emprestimo">
+          <div class="form-group">
+            <label for="id-usuario">Usuário:</label>
+            <select id="id-usuario" required>
+              <option value="">Selecione um usuário</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="id-livro">Livro:</label>
+            <select id="id-livro" required>
+              <option value="">Selecione um livro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dias-emprestimo">Dias de Empréstimo:</label>
+            <input type="number" id="dias-emprestimo" value="7" min="1" max="30" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Realizar Empréstimo</button>
+        </form>
+        <div id="mensagem-emprestimo"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Modal Devolução -->
+  <div class="modal" id="modal-devolucao">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Confirmar Devolução</h2>
+        <span class="close" onclick="fecharModal()">&times;</span>
+      </div>
+      <p>Tem certeza que deseja registrar a devolução deste livro?</p>
+      <div id="info-devolucao" style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 5px;"></div>
+      <button class="btn btn-success" onclick="confirmarDevolucao()">Confirmar Devolução</button>
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    let emprestimoSelecionado = null;
+    
+    // Navigation
+    document.querySelectorAll('.nav-tab[data-section]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab[data-section]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(btn.dataset.section).classList.add('active');
+      });
+    });
+    
+    // Emprestimo tabs
+    document.querySelectorAll('.nav-tab[data-emprestimo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab[data-emprestimo]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        carregarEmprestimos(btn.dataset.emprestimo);
+      });
+    });
+    
+    // Load dashboard
+    async function carregarDashboard() {
+      try {
+        const response = await fetch(`${API_URL}/dashboard`);
+        const data = await response.json();
+        
+        document.getElementById('total-livros').textContent = data.total_livros || 0;
+        document.getElementById('total-autores').textContent = data.total_autores || 0;
+        document.getElementById('total-usuarios').textContent = data.total_usuarios || 0;
+        document.getElementById('emprestimos-ativos').textContent = data.emprestimos_ativos || 0;
+      } catch (err) {
+        console.error('Erro ao carregar dashboard:', err);
+      }
+    }
+    
+    // Load autores
+    async function carregarAutores() {
+      try {
+        const response = await fetch(`${API_URL}/autores`);
+        let autores = await response.json();
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(autores) && autores.rows) {
+          autores = autores.rows;
+        }
+        
+        if (!Array.isArray(autores) || autores.length === 0) {
+          document.getElementById('autores-list').innerHTML = '<p class="loading">Nenhum autor encontrado</p>';
+          return;
+        }
+        
+        let html = '<table><thead><tr><th>ID</th><th>Nome</th><th>Nacionalidade</th><th>Data Nascimento</th><th>Status</th></tr></thead><tbody>';
+        autores.forEach(autor => {
+          html += `<tr>
+            <td>${autor.ID_AUTOR}</td>
+            <td>${autor.NOME}</td>
+            <td>${autor.NACIONALIDADE || '-'}</td>
+            <td>${autor.DATA_NASCIMENTO ? new Date(autor.DATA_NASCIMENTO).toLocaleDateString('pt-BR') : '-'}</td>
+            <td><span class="badge ${autor.ATIVO ? 'badge-ativo' : 'badge-devolvido'}">${autor.ATIVO ? 'Ativo' : 'Inativo'}</span></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('autores-list').innerHTML = html;
+      } catch (err) {
+        document.getElementById('autores-list').innerHTML = `<div class="message message-error">Erro ao carregar autores: ${err.message}</div>`;
+      }
+    }
+    
+    // Load livros
+    async function carregarLivros() {
+      try {
+        const response = await fetch(`${API_URL}/livros`);
+        let livros = await response.json();
+        
+        console.log('Livros response:', livros);
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(livros) && livros.rows) {
+          livros = livros.rows;
+        }
+        
+        if (!Array.isArray(livros) || livros.length === 0) {
+          document.getElementById('livros-list').innerHTML = '<p class="loading">Nenhum livro encontrado</p>';
+          return;
+        }
+        
+        let html = '<table><thead><tr><th>ID</th><th>Título</th><th>Autor</th><th>ISBN</th><th>Disponível</th><th>Status</th></tr></thead><tbody>';
+        livros.forEach(livro => {
+          html += `<tr>
+            <td>${livro.ID_LIVRO}</td>
+            <td>${livro.TITULO}</td>
+            <td>${livro.NOME_AUTOR || '-'}</td>
+            <td>${livro.ISBN || '-'}</td>
+            <td>${livro.QUANTIDADE_DISPONIVEL} / ${livro.QUANTIDADE_TOTAL}</td>
+            <td><span class="badge ${livro.ATIVO ? 'badge-ativo' : 'badge-devolvido'}">${livro.ATIVO ? 'Ativo' : 'Inativo'}</span></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('livros-list').innerHTML = html;
+      } catch (err) {
+        document.getElementById('livros-list').innerHTML = `<div class="message message-error">Erro ao carregar livros: ${err.message}</div>`;
+      }
+    }
+    
+    // Load usuarios
+    async function carregarUsuarios() {
+      try {
+        const response = await fetch(`${API_URL}/usuarios`);
+        let usuarios = await response.json();
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(usuarios) && usuarios.rows) {
+          usuarios = usuarios.rows;
+        }
+        
+        if (!Array.isArray(usuarios) || usuarios.length === 0) {
+          document.getElementById('usuarios-list').innerHTML = '<p class="loading">Nenhum usuário encontrado</p>';
+          return;
+        }
+        
+        let html = '<table><thead><tr><th>ID</th><th>Nome</th><th>Email</th><th>Telefone</th><th>Status</th></tr></thead><tbody>';
+        usuarios.forEach(usuario => {
+          html += `<tr>
+            <td>${usuario.ID_USUARIO}</td>
+            <td>${usuario.NOME}</td>
+            <td>${usuario.EMAIL || '-'}</td>
+            <td>${usuario.TELEFONE || '-'}</td>
+            <td><span class="badge ${usuario.ATIVO ? 'badge-ativo' : 'badge-devolvido'}">${usuario.ATIVO ? 'Ativo' : 'Inativo'}</span></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('usuarios-list').innerHTML = html;
+      } catch (err) {
+        document.getElementById('usuarios-list').innerHTML = `<div class="message message-error">Erro ao carregar usuários: ${err.message}</div>`;
+      }
+    }
+    
+    // Load emprestimos
+    async function carregarEmprestimos(tipo = 'ativos') {
+      const endpoint = tipo === 'ativos' ? 'emprestimos/ativos' : 'emprestimos';
+      try {
+        const response = await fetch(`${API_URL}/${endpoint}`);
+        let emprestimos = await response.json();
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(emprestimos) && emprestimos.rows) {
+          emprestimos = emprestimos.rows;
+        }
+        
+        if (!Array.isArray(emprestimos) || emprestimos.length === 0) {
+          document.getElementById('emprestimos-list').innerHTML = '<p class="loading">Nenhum empréstimo encontrado</p>';
+          return;
+        }
+        
+        let html = '<table><thead><tr><th>ID</th><th>Usuário</th><th>Livro</th><th>Data Empréstimo</th><th>Data Devolução</th><th>Status</th><th>Ações</th></tr></thead><tbody>';
+        emprestimos.forEach(emp => {
+          const statusClass = emp.STATUS === 'ATIVO' ? 'badge-ativo' : (emp.STATUS === 'ATRASADO' ? 'badge-atrasado' : 'badge-devolvido');
+          const acao = emp.STATUS === 'ATIVO' || emp.STATUS === 'ATRASADO' 
+            ? `<button class="btn btn-success" onclick="abrirDevolucao(${emp.ID_EMPRESTIMO}, '${emp.NOME_USUARIO}', '${emp.TITULO_LIVRO}')">Devolver</button>` 
+            : '-';
+          
+          html += `<tr>
+            <td>${emp.ID_EMPRESTIMO}</td>
+            <td>${emp.NOME_USUARIO}</td>
+            <td>${emp.TITULO_LIVRO}</td>
+            <td>${new Date(emp.DATA_EMPRESTIMO).toLocaleDateString('pt-BR')}</td>
+            <td>${emp.DATA_DEVOLUCAO_PREVISTA ? new Date(emp.DATA_DEVOLUCAO_PREVISTA).toLocaleDateString('pt-BR') : '-'}</td>
+            <td><span class="badge ${statusClass}">${emp.STATUS}</span></td>
+            <td>${acao}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('emprestimos-list').innerHTML = html;
+      } catch (err) {
+        document.getElementById('emprestimos-list').innerHTML = `<div class="message message-error">Erro ao carregar empréstimos: ${err.message}</div>`;
+      }
+    }
+    
+    // Load form data
+    async function carregarFormEmprestimo() {
+      try {
+        // Carregar usuários
+        const usuariosRes = await fetch(`${API_URL}/usuarios`);
+        let usuarios = await usuariosRes.json();
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(usuarios) && usuarios.rows) {
+          usuarios = usuarios.rows;
+        }
+        
+        const usuarioSelect = document.getElementById('id-usuario');
+        usuarios.forEach(u => {
+          const option = document.createElement('option');
+          option.value = u.ID_USUARIO;
+          option.textContent = u.NOME;
+          usuarioSelect.appendChild(option);
+        });
+        
+        // Carregar livros disponíveis
+        const livrosRes = await fetch(`${API_URL}/livros/disponiveis`);
+        let livros = await livrosRes.json();
+        
+        // Verificar se é um array ou objeto com propriedade rows
+        if (!Array.isArray(livros) && livros.rows) {
+          livros = livros.rows;
+        }
+        
+        const livroSelect = document.getElementById('id-livro');
+        livros.forEach(l => {
+          const option = document.createElement('option');
+          option.value = l.ID_LIVRO;
+          option.textContent = `${l.TITULO} (${l.QUANTIDADE_DISPONIVEL} disponíveis)`;
+          livroSelect.appendChild(option);
+        });
+      } catch (err) {
+        console.error('Erro ao carregar dados do formulário:', err);
+      }
+    }
+    
+    // Submit emprestimo
+    document.getElementById('form-emprestimo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id_usuario = document.getElementById('id-usuario').value;
+      const id_livro = document.getElementById('id-livro').value;
+      const dias_emprestimo = document.getElementById('dias-emprestimo').value;
+      
+      const mensagemDiv = document.getElementById('mensagem-emprestimo');
+      mensagemDiv.innerHTML = '<p class="loading">Processando...</p>';
+      
+      try {
+        const response = await fetch(`${API_URL}/emprestimos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            id_usuario: parseInt(id_usuario), 
+            id_livro: parseInt(id_livro), 
+            dias_emprestimo: parseInt(dias_emprestimo) 
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (data.sucesso) {
+          mensagemDiv.innerHTML = `<div class="message message-success">${data.resultado}</div>`;
+          document.getElementById('form-emprestimo').reset();
+          document.getElementById('dias-emprestimo').value = 7;
+          carregarDashboard();
+          carregarLivros();
+        } else {
+          mensagemDiv.innerHTML = `<div class="message message-error">Erro: ${data.erro}</div>`;
+        }
+      } catch (err) {
+        mensagemDiv.innerHTML = `<div class="message message-error">Erro: ${err.message}</div>`;
+      }
+    });
+    
+    // Devolução
+    function abrirDevolucao(id, usuario, livro) {
+      emprestimoSelecionado = id;
+      document.getElementById('info-devolucao').innerHTML = `
+        <strong>Empréstimo #${id}</strong><br>
+        Usuário: ${usuario}<br>
+        Livro: ${livro}
+      `;
+      document.getElementById('modal-devolucao').classList.add('active');
+    }
+    
+    function fecharModal() {
+      document.getElementById('modal-devolucao').classList.remove('active');
+      emprestimoSelecionado = null;
+    }
+    
+    async function confirmarDevolucao() {
+      if (!emprestimoSelecionado) return;
+      
+      try {
+        const response = await fetch(`${API_URL}/emprestimos/devolucao`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id_emprestimo: emprestimoSelecionado })
+        });
+        
+        const data = await response.json();
+        
+        if (data.sucesso) {
+          alert(data.resultado);
+          fecharModal();
+          carregarDashboard();
+          carregarEmprestimos('ativos');
+          carregarLivros();
+        } else {
+          alert('Erro: ' + data.erro);
+        }
+      } catch (err) {
+        alert('Erro: ' + err.message);
+      }
+    }
+    
+    // Inicializar
+    document.addEventListener('DOMContentLoaded', () => {
+      carregarDashboard();
+      carregarAutores();
+      carregarLivros();
+      carregarUsuarios();
+      carregarEmprestimos('ativos');
+      carregarFormEmprestimo();
+    });
+  </script>
+</body>
+</html>
+
