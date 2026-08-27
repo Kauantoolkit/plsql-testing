@@ -1,1 +1,29 @@
-/.vscode
+# Refatoração BLACKBOXAI - Ignorar obsoletos e node_modules
+
+# Obsoletos (.bat/ps1 antigos movidos para obsolete/)
+scripts/obsolete/
+
+# Node.js
+frontend/node_modules/
+frontend/*.log
+
+# Oracle/SQL
+*.log
+*.trc
+*.bak
+*.sql~ 
+
+# IDE/VSCode
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+tmp/
+temp/
+

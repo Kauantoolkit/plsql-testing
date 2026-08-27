@@ -1,8 +1,14 @@
 const express = require('express');
 const oracledb = require('oracledb');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
+const crypto = require('crypto');
+
+const JWT_SECRET = 'sua-chave-jwt-super-secreta-biblioteca-2024'; // Mudar em produção
 
 const app = express();
 const PORT = 3000;
@@ -17,10 +23,174 @@ const dbConfig = {
   poolIncrement: 2
 };
 
+// Rate limit login (5 tentativas/15min)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 5,
+  message: 'Muitas tentativas. Tente novamente em 15 minutos.'
+});
+
+// Middleware JWT Auth
+async function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+  
+  if (!token) {
+    return res.status(401).json({ error: 'Token de acesso requerido' });
+  }
+
+  let connection;
+  try {
+    connection = await oracledb.getConnection();
+    
+    // Chamar pkg_autenticacao.validar_token
+    const result = await connection.execute(
+      `DECLARE
+         v_id_usuario NUMBER;
+       BEGIN
+         v_id_usuario := pkg_autenticacao.validar_token(:p_token);
+         :p_id_usuario := v_id_usuario;
+       END;`,
+      {
+        p_token: token,
+        p_id_usuario: { type: oracledb.NUMBER, dir: oracledb.BIND_OUT }
+      }
+    );
+    
+    if (!result.outBinds.p_id_usuario) {
+      return res.status(403).json({ error: 'Token inválido ou expirado' });
+    }
+    
+    req.user = { id: result.outBinds.p_id_usuario };
+    next();
+  } catch (err) {
+    return res.status(403).json({ error: 'Falha na autenticação' });
+  } finally {
+    if (connection) await connection.close();
+  }
+}
+
+// Middleware RBAC
+function requireRole(roles) {
+  return (req, res, next) => {
+    const userRole = req.user.role; // Popular via /me
+    if (!roles.includes(userRole)) {
+      return res.status(403).json({ error: 'Permissão insuficiente' });
+    }
+    next();
+  };
+}
+
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Rate limit para login
+app.use('/api/login', loginLimiter);
+
+// ==================== AUTH ENDPOINTS ====================
+
+// POST /api/login - Autenticação principal
+app.post('/api/login', async (req, res) => {
+  const { email, senha } = req.body;
+  
+  if (!email || !senha) {
+    return res.status(400).json({ error: 'Email e senha requeridos' });
+  }
+
+  let connection;
+  try {
+    connection = await oracledb.getConnection();
+    
+    // Chamar pkg_autenticacao.registrar_login
+    const result = await connection.execute(
+      `BEGIN
+         pkg_autenticacao.registrar_login(
+           :p_email, :p_senha, :p_ip, :p_user_agent,
+           :p_token, :p_refresh_token, :p_id_usuario
+         );
+       END;`,
+      {
+        p_email: email,
+        p_senha: senha,
+        p_ip: req.ip || req.connection.remoteAddress,
+        p_user_agent: req.get('User-Agent') || 'Unknown',
+        p_token: { type: oracledb.STRING, dir: oracledb.BIND_OUT, maxSize: 1000 },
+        p_refresh_token: { type: oracledb.STRING, dir: oracledb.BIND_OUT, maxSize: 1000 },
+        p_id_usuario: { type: oracledb.NUMBER, dir: oracledb.BIND_OUT }
+      }
+    );
+    
+    const token = result.outBinds.p_token;
+    const refreshToken = result.outBinds.p_refresh_token;
+    const userId = result.outBinds.p_id_usuario;
+    
+    // Buscar dados do usuário
+    const userData = await connection.execute(
+      `SELECT u.*, p.nome as perfil, p.permissoes
+       FROM usuarios u 
+       JOIN perfis p ON u.id_perfil = p.id_perfil
+       WHERE u.id_usuario = :id`,
+      { id: userId }
+    );
+    
+    res.json({
+      sucesso: true,
+      token,
+      refresh_token: refreshToken,
+      usuario: userData.rows[0]
+    });
+    
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(err.errorNum === -20001 ? 423 : 401).json({ 
+      error: err.message || 'Credenciais inválidas' 
+    });
+  } finally {
+    if (connection) await connection.close();
+  }
+});
+
+// GET /api/usuario/me - Perfil autenticado
+app.get('/api/usuario/me', authenticateToken, async (req, res) => {
+  try {
+    const userData = await executeQuery(
+      `SELECT u.*, p.nome as perfil, p.permissoes,
+              COUNT(n.id_notificacao) as notificacoes_nao_lidas
+       FROM usuarios u 
+       LEFT JOIN perfis p ON u.id_perfil = p.id_perfil
+       LEFT JOIN notificacoes n ON u.id_usuario = n.id_usuario AND n.lida = 0
+       WHERE u.id_usuario = :id
+       GROUP BY u.id_usuario, u.nome, u.email, u.telefone, u.tipo_usuario, 
+                u.ativo, u.data_ultimo_login, p.nome, p.permissoes`,
+      [req.user.id]
+    );
+    
+    if (userData.length === 0) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    res.json({ usuario: userData[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/logout - Logout
+app.post('/api/logout', authenticateToken, async (req, res) => {
+  try {
+    // Chamar pkg_autenticacao.logout_usuario
+    await executeProcedure('PKG_AUTENTICACAO.LOGOUT_USUARIO', [req.user.id]);
+    res.json({ sucesso: true, mensagem: 'Logout realizado' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Proteger rotas CRUD com auth
+app.use('/api/usuarios', authenticateToken);
+app.use('/api/emprestimos', authenticateToken);
 
 // Inicializar pool de conexões
 async function initDB() {

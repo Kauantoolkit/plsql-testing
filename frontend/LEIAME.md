@@ -12,8 +12,14 @@ npm install
 ### Passo 2: Iniciar o servidor
 
 ```powershell
+# Desenvolvimento (com auto-reload)
+npm run dev
+
+# Produção
 npm start
 ```
+
+**Porta:** http://localhost:3000
 
 ### Passo 3: Acessar no navegador
 

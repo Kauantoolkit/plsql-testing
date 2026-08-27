@@ -1,0 +1,19 @@
+SET PAGESIZE 100 LINESIZE 200 PAGESIZE 0 FEEDBACK OFF VERIFY OFF HEADING OFF TRIMSPOOL ON
+
+PROMPT '=== VALIDAÇAO ANTI-SYS POLLUTION ==='
+
+-- 1. SYS pollution?
+SELECT '🚨 SYS CONTAMINADO: ' || object_name || ' (' || object_type || ')' FROM all_objects 
+WHERE owner = 'SYS' 
+  AND object_name IN ('PACOTE_LIVROS','PACOTE_AUTORES','PACOTE_EMPRESTIMOS','PACOTE_USUARIOS','PACOTE_AUTENTICACAO','LIVROS','AUTORES','EMPRESTIMOS','USUARIOS')
+  AND object_type IN ('PACKAGE','PACKAGE BODY','TABLE','TRIGGER','PROCEDURE','FUNCTION');
+
+-- 2. BIBLIOTECA count
+PROMPT ''
+PROMPT 'Objetos em BIBLIOTECA:'
+SELECT object_type, COUNT(*) FROM all_objects WHERE owner = 'BIBLIOTECA' GROUP BY object_type;
+
+-- 3. Erros compilação
+PROMPT ''
+PROMPT 'Erros compilacao:'
+SELECT * FROM user_errors WHERE name NOT LIKE '%SQL%' ORDER BY name, type, line;

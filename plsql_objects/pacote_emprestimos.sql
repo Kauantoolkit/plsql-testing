@@ -10,6 +10,10 @@
 -- ============================================================================
 CREATE OR REPLACE PACKAGE pkg_emprestimos AS
 
+    -- Constantes de autenticação
+    -- Adicionar parâmetro token em todas procedures públicas futuramente
+    
+
     -- Constantes
     DIAS_PRAZO_ALUNO CONSTANT NUMBER := 7;
     DIAS_PRAZO_PROFESSOR CONSTANT NUMBER := 14;
@@ -133,6 +137,17 @@ CREATE OR REPLACE PACKAGE BODY pkg_emprestimos AS
         v_disponivel BOOLEAN;
         v_emprestimo_ativo BOOLEAN;
     BEGIN
+-- ============================================
+-- AUTENTICAÇÃO RBAC - Apenas usuários autenticados
+-- ============================================
+        -- DECLARE
+            -- v_usuario_id NUMBER := pkg_autenticacao.validar_token(NULL); -- Implementar token param
+        -- BEGIN
+            -- IF NOT pkg_autorizacao.tem_permissao(v_usuario_id, pkg_autorizacao.PEMISSAO_EMPRESTIMOS_CRUD) THEN
+                -- RAISE_APPLICATION_ERROR(-20020, 'Acesso negado. Permissão EMPRESTIMOS_CRUD necessária.');
+            -- END IF;
+        -- END;
+
         -- Verificar se o livro está disponível
         v_disponivel := verificar_disponibilidade_livro(p_id_livro);
         IF NOT v_disponivel THEN
@@ -191,6 +206,15 @@ CREATE OR REPLACE PACKAGE BODY pkg_emprestimos AS
         v_status emprestimos.status%TYPE;
         v_multa NUMBER;
     BEGIN
+-- Verificar autorização
+        -- DECLARE
+            -- v_usuario_id NUMBER := pkg_autenticacao.validar_token(NULL);
+        -- BEGIN
+            -- IF NOT pkg_autorizacao.tem_permissao(v_usuario_id, pkg_autorizacao.PEMISSAO_EMPRESTIMOS_CRUD) THEN
+                -- RAISE_APPLICATION_ERROR(-20021, 'Acesso negado para devolução.');
+            -- END IF; 
+        -- END;
+
         -- Verificar se o empréstimo existe e está ativo
         SELECT id_livro, status INTO v_id_livro, v_status
         FROM emprestimos
